@@ -1,5 +1,5 @@
 const text = value => typeof value === 'string' && value.trim().length > 0
-const time = value => text(value) && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value)
+// 时间为服务端提供的显示文本，不约束分隔符、时区或精度。
 
 // sort 是排序权重，允许不连续。复制数组，避免重排宿主的响应对象。
 export function ordered(nodes) {
@@ -19,7 +19,7 @@ function validNodes(nodes, template = false) {
     if (template) continue
     if (n.status === 'PENDING') {
       if (n.executeTime !== null) return false
-    } else if (!['RUNNING', 'COMPLETED'].includes(n.status) || !time(n.executeTime)) {
+    } else if (!['RUNNING', 'COMPLETED'].includes(n.status) || !text(n.executeTime)) {
       return false
     }
   }
@@ -64,14 +64,14 @@ function validBranch(flow, mainCodes, p) {
     if (active && r.roundNo === p.currentRound) {
       if (r.status !== 'RUNNING' || r.returnTime !== null ||
           !validPath(branchPath(flow, r.nodes), p.currentNode, p.nextNode, flow.returnNode)) return false
-    } else if (r.status !== 'COMPLETED' || !time(r.returnTime) || !finished(r.nodes)) return false
+    } else if (r.status !== 'COMPLETED' || !text(r.returnTime) || !finished(r.nodes)) return false
   }
   return true
 }
 
 /** 校验 v3 完整快照。各分支独立计次，同一时刻最多一个分支在执行。 */
 export function validProgress(p) {
-  if (p?.schemaVersion !== 3 || (p.currentTime != null && !time(p.currentTime)) || ![p.planKey, p.planNo, p.planName].every(text) ||
+  if (p?.schemaVersion !== 3 || (p.currentTime != null && !text(p.currentTime)) || ![p.planKey, p.planNo, p.planName].every(text) ||
       !validNodes(p.mainNodes) || !Array.isArray(p.branches)) return false
   const mainCodes = new Set(p.mainNodes.map(n => n.nodeCode))
   const flows = new Map()

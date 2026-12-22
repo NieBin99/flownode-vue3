@@ -42,14 +42,31 @@ function selectRound(row, event) {
   })
 }
 const multiple = computed(() => rows.value.length > 1)
+// 只在已有空格处排成两行，不解析日期。空格保留在文本中，拼接后与原值完全相同。
+function lines(value) {
+  const pos = value.indexOf(' ')
+  return pos > 0 ? [value.slice(0, pos + 1), value.slice(pos + 1)] : [value]
+}
+function timeWidth(nodes) {
+  let width = 0
+  for (const { executeTime } of nodes) {
+    if (!executeTime) continue
+    for (const line of lines(executeTime)) {
+      const size = [...line].reduce((sum, c) => sum + (c > '~' ? 12 : /[0-9]/.test(c) ? 6.6 : ' -/:.'.includes(c) ? 4.5 : 9), 0)
+      width = Math.max(width, size + 4)
+    }
+  }
+  return width
+}
 const geometry = computed(() => {
   const nodes = mainNodes.value
-  if (multiple.value) return multiLayout(width.value, nodes, rows.value)
+  const space = timeWidth([...nodes, ...rows.value.flatMap(row => row.sub)])
+  if (multiple.value) return multiLayout(width.value, nodes, rows.value, space)
   const row = rows.value[0]
   const anchor = nodes.findIndex(n => n.nodeCode === row?.flow.fromNode)
   const target = nodes.findIndex(n => n.nodeCode === row?.flow.returnNode)
   const base = layout(width.value, nodes.map(n => n.nodeName), row?.sub.map(n => n.nodeName) ?? [],
-    Math.min(anchor, target), Math.max(anchor, target), row?.flow.hints)
+    Math.min(anchor, target), Math.max(anchor, target), row?.flow.hints, space)
   const lanes = row ? [{ ...base, ...row, from: anchor, to: target, reverse: target < anchor, by: 136 }] : []
   return { ...base, lanes }
 })
@@ -65,12 +82,9 @@ const status = computed(() => {
     activeFlow.value && flows.value.length > 1 ? activeFlow.value.branchName : '',
     activeFlow.value?.allowRepeat ? '第 ' + p.currentRound + ' 次' : '',
     current?.nodeName,
-    stamp(p.currentTime ?? current?.executeTime),
+    p.currentTime ?? current?.executeTime,
   ].filter(Boolean).join(' ')
 })
-const date = (t) => t?.slice(5, 10).replace('-', '/') || ''
-const hour = (t) => t?.slice(11, 19) || ''
-const stamp = (t) => (t ? date(t) + ' ' + hour(t) : '')
 const figure = ref(null),
   width = ref(720)
 let observer
@@ -131,6 +145,12 @@ const FlowDiagram = defineComponent({
           { x, y, fill: color(c), 'font-size': size, 'font-weight': weight },
           t,
         )
+      function timestamp(x, y, value) {
+        const parts = lines(value)
+        shapes.push(h('text', {
+          class: 'hp-time', fill: color('mid'), 'font-size': 11, 'aria-label': value,
+        }, parts.map((part, i) => h('tspan', { x, y: y + 15 * i }, part))))
+      }
       function arrow(x, y, dir, c) {
         const d =
           dir === 'right'
@@ -233,10 +253,7 @@ const FlowDiagram = defineComponent({
           const active = sub[i].status === 'RUNNING'
           const passed = sub[i].status === 'COMPLETED'
           const x = boxx[i]
-          if (executeTime) {
-            label(x, by + 35, date(executeTime), 'mid', 11)
-            label(x, by + 49, hour(executeTime), 'mid', 11)
-          }
+          if (executeTime) timestamp(x, by + 35, executeTime)
           node('rect', {
             x: x - bw / 2,
             y: top,
@@ -277,10 +294,7 @@ const FlowDiagram = defineComponent({
         const active = nodes[id].status === 'RUNNING',
           passed = nodes[id].status === 'COMPLETED',
           t = nodes[id].executeTime
-        if (t) {
-          label(x, y - 63, date(t), 'mid', 11)
-          label(x, y - 48, hour(t), 'mid', 11)
-        }
+        if (t) timestamp(x, y - 63, t)
 
         label(
           x,
@@ -385,7 +399,7 @@ const FlowDiagram = defineComponent({
             <span v-if="lane.flow.allowRepeat">{{ multiple ? '共' : lane.flow.branchName }} {{ lane.rounds.length }} 次</span>
             <span v-else-if="!multiple">{{ lane.flow.branchName }}</span>
             <span v-if="lane.flow.hints.policy">{{ lane.flow.hints.policy }}</span>
-            <span v-if="lane.round?.returnTime">· {{ stamp(lane.round.returnTime) }} {{ lane.flow.hints.returned }}</span>
+            <span v-if="lane.round?.returnTime">· {{ lane.round.returnTime }} {{ lane.flow.hints.returned }}</span>
             <span v-else-if="lane.round && lane.flow.hints.running">· {{ lane.flow.hints.running }}</span>
           </div>
         </div>
@@ -541,5 +555,11 @@ const FlowDiagram = defineComponent({
   position: absolute;
   padding: 0;
   min-height: 32px;
+}
+.plan-progress .hp-time,
+.plan-progress .status,
+.plan-progress .rec span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

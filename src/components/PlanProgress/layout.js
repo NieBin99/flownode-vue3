@@ -1,6 +1,6 @@
 // 桌面按节点数量和名称计算最小画布。窄屏把挂接点及相邻节点留在中间行，
 // 其余两组保持主线顺序，过长时仅图内滚动，避免压缩日期或重叠。
-export function layout(width, main, branch, anchor, target = anchor, hints) {
+export function layout(width, main, branch, anchor, target = anchor, hints, timeWidth = 0) {
   const all = main.map((_, i) => i)
   const split = width < 583 && anchor >= 0 && main.length > 3
   const start = split ? Math.max(0, anchor - 1) : 0
@@ -10,9 +10,9 @@ export function layout(width, main, branch, anchor, target = anchor, hints) {
   const after = all.slice(end)
   const longest = names => names.reduce((max, name) => Math.max(max, name.length), 0)
   const label = longest(main)
-  const step = label <= 4 ? 57 : label * 14 + 8
-  const pad = Math.max(split ? 35 : 31, label * 7 + 3)
-  const box = longest(branch) <= 4 ? 72 : longest(branch) * 14 + 28
+  const step = Math.max(timeWidth, label <= 4 ? 57 : label * 14 + 8)
+  const pad = Math.max(timeWidth / 2, split ? 35 : 31, label * 7 + 3)
+  const box = Math.max(timeWidth, longest(branch) <= 4 ? 72 : longest(branch) * 14 + 28)
   const minBranch = branch.length ? Math.max(280, box + 48, (branch.length - 1) * (box + 16) / 0.58) : 0
   const w = Math.max(width, minBranch, 2 * pad + (ids.length - 1) * step,
     Math.max(before.length, after.length) * Math.max(70, step))
@@ -45,7 +45,7 @@ export function layout(width, main, branch, anchor, target = anchor, hints) {
 }
 // 各分支占用一个闭区间。区间互不相交的组并排，组内短路径在上、长路径从外侧绕行。
 // 坐标均为 SVG 像素。画布不足时扩大图内滚动区，不缩小文字与控件。
-export function multiLayout(width, nodes, rows) {
+export function multiLayout(width, nodes, rows, timeWidth = 0) {
   const index = new Map(nodes.map((n, i) => [n.nodeCode, i]))
   const spans = rows.map(row => {
     const from = index.get(row.flow.fromNode)
@@ -64,7 +64,7 @@ export function multiLayout(width, nodes, rows) {
   }
 
   const depth = Math.max(...groups.map(g => g.items.length))
-  const step = Math.max(62, 6 * depth + 20, ...nodes.map(n => n.nodeName.length * 14 + 8))
+  const step = Math.max(62, timeWidth, 6 * depth + 20, ...nodes.map(n => n.nodeName.length * 14 + 8))
   const firstY = 145 + (depth - 1) * 16
   const pitch = 172
   // 每组先预留独立的走线通道、提示和节点宽度，再分配容器剩余空间。
@@ -74,9 +74,9 @@ export function multiLayout(width, nodes, rows) {
     g.clearance = margin + 28
     g.min = Math.max((g.hi - g.lo) * step + 2 * g.clearance, ...g.items.map(item => {
       const { flow, sub } = item
-      item.box = Math.max(72, ...sub.map(n => n.nodeName.length * 14 + 16))
+      item.box = Math.max(72, timeWidth, ...sub.map(n => n.nodeName.length * 14 + 16))
       const hints = Math.max(flow.hints.enter.length, flow.hints.exit.length) * 12
-      const note = Math.max(flow.hints.running.length, flow.hints.returned.length + 9, flow.hints.empty.length)
+      const note = Math.max(flow.hints.running.length, flow.hints.returned.length + 12, flow.hints.empty.length)
       return 2 * margin + Math.max(
         (item.box + 24) * sub.length + 16,
         hints * 2 + flow.branchName.length * 14 + 48,
