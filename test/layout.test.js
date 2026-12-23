@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { multiLayout } from '../src/components/PlanProgress/layout.js'
+import { multiLayout } from '../src/components/diagram/layout.js'
 
 const nodes = Array.from({ length: 9 }, (_, i) => ({ nodeCode: String(i), nodeName: '环节' + i }))
 function row(a, b, count = 3) {

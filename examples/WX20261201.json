@@ -1,0 +1,169 @@
+{
+  "template": {
+    "code": "REPAIR",
+    "descr": "设备报修",
+    "version": 1,
+    "nodes": [
+      {
+        "code": "SUBMIT",
+        "descr": "提交报修",
+        "sort": 10
+      },
+      {
+        "code": "ASSIGN",
+        "descr": "派发工单",
+        "sort": 20
+      },
+      {
+        "code": "DIAGNOSE",
+        "descr": "故障诊断",
+        "sort": 30
+      },
+      {
+        "code": "FIX",
+        "descr": "现场维修",
+        "sort": 40
+      },
+      {
+        "code": "TEST",
+        "descr": "试机检测",
+        "sort": 50
+      },
+      {
+        "code": "ACCEPT",
+        "descr": "验收确认",
+        "sort": 60
+      },
+      {
+        "code": "CLOSE",
+        "descr": "工单归档",
+        "sort": 70
+      }
+    ],
+    "branches": [
+      {
+        "code": "PARTS",
+        "descr": "备件申领",
+        "sort": 10,
+        "from": "DIAGNOSE",
+        "to": "FIX",
+        "repeat": false,
+        "enterText": "需要备件",
+        "returnText": "转入维修",
+        "emptyText": "无需备件",
+        "runningText": "正在办理领用",
+        "returnedText": "备件已领用",
+        "policyText": "单次申领",
+        "nodes": [
+          {
+            "code": "APPLY",
+            "descr": "提交申请",
+            "sort": 10
+          },
+          {
+            "code": "ISSUE",
+            "descr": "仓库发料",
+            "sort": 20
+          },
+          {
+            "code": "PICK",
+            "descr": "领取备件",
+            "sort": 30
+          }
+        ]
+      },
+      {
+        "code": "REWORK",
+        "descr": "验收返修",
+        "sort": 20,
+        "from": "ACCEPT",
+        "to": "TEST",
+        "repeat": true,
+        "enterText": "验收未通过",
+        "returnText": "返回试机",
+        "emptyText": "一次验收通过",
+        "runningText": "返修中",
+        "returnedText": "已返回试机",
+        "nodes": [
+          {
+            "code": "REJECT",
+            "descr": "登记问题",
+            "sort": 10
+          },
+          {
+            "code": "REPAIR",
+            "descr": "返修处理",
+            "sort": 20
+          },
+          {
+            "code": "RETEST",
+            "descr": "申请复测",
+            "sort": 30
+          }
+        ]
+      }
+    ]
+  },
+  "status": [
+    {
+      "code": 10,
+      "descr": "待处理",
+      "type": "pending",
+      "default": true
+    },
+    {
+      "code": 20,
+      "descr": "处理中",
+      "type": "running"
+    },
+    {
+      "code": 30,
+      "descr": "已办结",
+      "type": "completed"
+    }
+  ],
+  "data": {
+    "planNo": "WX20261201",
+    "planName": "输送机轴承更换 · 设备报修",
+    "planKey": "WO-01",
+    "flowCode": "REPAIR",
+    "version": 1,
+    "status": 20,
+    "current": "ISSUE",
+    "next": "PICK",
+    "currentRound": 1,
+    "currentTime": "2026-12-22 09:15:00",
+    "records": [
+      {
+        "code": "SUBMIT",
+        "status": 30,
+        "time": "2026-12-22 08:00:00",
+        "round": 0
+      },
+      {
+        "code": "ASSIGN",
+        "status": 30,
+        "time": "2026-12-22 08:15:00",
+        "round": 0
+      },
+      {
+        "code": "DIAGNOSE",
+        "status": 20,
+        "time": "2026-12-22 08:45:00",
+        "round": 0
+      },
+      {
+        "code": "APPLY",
+        "status": 30,
+        "time": "2026-12-22 09:00:00",
+        "round": 1
+      },
+      {
+        "code": "ISSUE",
+        "status": 20,
+        "time": "2026-12-22 09:15:00",
+        "round": 1
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { validProgress } from '../components/PlanProgress/validProgress.js'
+import { validDiagram } from '../components/diagram/model.js'
 
 // 业务编码和文案归后台所有。扩展类型需明确指定现有 SVG 的显示角色。
 const roles = ['pending', 'running', 'completed']
@@ -86,7 +86,7 @@ function compileTemplate(template, flowCode, version) {
   return { flowCode, version, owners, main, branches }
 }
 
-/** 将完整的扁平记录转换为原组件快照。只补协议约定的未开始节点，不按时间猜测执行顺序。 */
+/** 将完整的扁平记录转换为内部绘图数据。只补协议约定的未开始节点，不按时间猜测执行顺序。 */
 export function assembleProgress({ template: definition, status, data }) {
   checkProgress(data)
   const template = compileTemplate(definition, data.flowCode, data.version)
@@ -140,11 +140,11 @@ export function assembleProgress({ template: definition, status, data }) {
     return { ...b, rounds }
   })
   const snapshot = {
-    schemaVersion: 3, planKey: data.planKey ?? data.planNo, planNo: data.planNo, planName: data.planName,
+    planKey: data.planKey ?? data.planNo, planNo: data.planNo, planName: data.planName,
     planStatus: plan.role, statusDescr: plan.descr, currentNode: data.current, nextNode: data.next,
     currentBranch, currentRound: currentRound || null, currentTime: data.currentTime,
     mainNodes: populate(template.main, main), branches,
   }
-  check(validProgress(snapshot), '执行状态、节点顺序或分支返回记录不一致')
+  check(validDiagram(snapshot), '执行状态、节点顺序或分支返回记录不一致')
   return snapshot
 }

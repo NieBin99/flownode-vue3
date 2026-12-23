@@ -9,15 +9,14 @@ import {
   defineComponent,
 } from 'vue'
 import { layout, multiLayout } from './layout.js'
-import { branchPath, ordered, validProgress } from './validProgress.js'
+import { branchPath, ordered } from './model.js'
 
 const props = defineProps({
   progress: Object,
-  loading: Boolean,
   error: String,
 })
 defineEmits(['retry'])
-const valid = computed(() => !props.loading && !props.error && validProgress(props.progress))
+const valid = computed(() => !!props.progress && !props.error)
 const mainNodes = computed(() => valid.value ? ordered(props.progress.mainNodes) : [])
 // 用户查看的分支、轮次与接口当前执行位置分离。新计划或新执行轮次自动定位。
 const flows = computed(() => valid.value ? props.progress.branches : [])
@@ -367,11 +366,10 @@ const FlowDiagram = defineComponent({
         >
           <path d="M3 3v10h4M3 8h4M6 3h8M9 8h5M9 13h5" />
           <circle cx="3" cy="3" r="1.5" /></svg
-        >计划执行进度<slot name="header" />
+        >计划执行进度
       </header>
       <div class="hp-figure" ref="figure">
-        <p v-if="loading">加载中…</p>
-        <p v-else-if="error" role="alert">{{ error }} <button type="button" @click="$emit('retry')">重新加载</button></p>
+        <p v-if="error" role="alert">{{ error }} <button type="button" @click="$emit('retry')">重新加载</button></p>
         <div v-else-if="valid" class="hp-canvas" :style="{ minWidth: geometry.w + 'px' }">
           <FlowDiagram />
           <div
@@ -403,11 +401,9 @@ const FlowDiagram = defineComponent({
             <span v-else-if="lane.round && lane.flow.hints.running">· {{ lane.flow.hints.running }}</span>
           </div>
         </div>
-        <p v-else role="alert">{{ progress ? '进度数据异常，请检查主流程和分支配置。' : '暂无进度数据' }}</p>
       </div>
       <footer v-if="valid">
-        <span class="status" aria-live="polite">{{ status }}</span
-        ><slot name="actions" :next-name="nextName" />
+        <span class="status" aria-live="polite">{{ status }}</span>
       </footer>
     </section>
   </div>
@@ -456,9 +452,6 @@ const FlowDiagram = defineComponent({
   color: var(--hp-mid);
   font-size: 12px;
   font-weight: 400;
-}
-.plan-progress .choose {
-  margin-left: auto;
 }
 .plan-progress select,
 .plan-progress button {

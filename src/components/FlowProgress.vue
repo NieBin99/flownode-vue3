@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import PlanProgress from './PlanProgress/PlanProgress.vue'
+import FlowDiagramView from './diagram/FlowDiagramView.vue'
 
 import { assembleProgress } from '../api/assemble.js'
 
@@ -21,5 +21,5 @@ const view = computed(() => {
 </script>
 
 <template>
-  <PlanProgress v-bind="view" :aria-label="view.progress?.statusDescr" @retry="$emit('retry')" />
+  <FlowDiagramView v-bind="view" :aria-label="view.progress?.statusDescr" @retry="$emit('retry')" />
 </template>

@@ -69,9 +69,9 @@ function validBranch(flow, mainCodes, p) {
   return true
 }
 
-/** 校验 v3 完整快照。各分支独立计次，同一时刻最多一个分支在执行。 */
-export function validProgress(p) {
-  if (p?.schemaVersion !== 3 || (p.currentTime != null && !text(p.currentTime)) || ![p.planKey, p.planNo, p.planName].every(text) ||
+/** 校验组装后的绘图数据。各分支独立计次，同一时刻最多一个分支在执行。 */
+export function validDiagram(p) {
+  if (!p || (p.currentTime != null && !text(p.currentTime)) || ![p.planKey, p.planNo, p.planName].every(text) ||
       !validNodes(p.mainNodes) || !Array.isArray(p.branches)) return false
   const mainCodes = new Set(p.mainNodes.map(n => n.nodeCode))
   const flows = new Map()

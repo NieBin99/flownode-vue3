@@ -1,0 +1,221 @@
+{
+  "template": {
+    "code": "NITROGEN",
+    "descr": "低氧杀虫作业",
+    "version": 1,
+    "nodes": [
+      {
+        "code": "PREPARE",
+        "descr": "作业准备",
+        "sort": 10
+      },
+      {
+        "code": "FILL_START",
+        "descr": "充氮开始",
+        "sort": 20
+      },
+      {
+        "code": "FILL_MONITOR",
+        "descr": "充氮监测",
+        "sort": 30
+      },
+      {
+        "code": "FILL_END",
+        "descr": "充氮结束",
+        "sort": 40
+      },
+      {
+        "code": "HOLD_MONITOR",
+        "descr": "保持监测",
+        "sort": 50
+      },
+      {
+        "code": "OXYGEN_START",
+        "descr": "复氧开始",
+        "sort": 60
+      },
+      {
+        "code": "OXYGEN_MONITOR",
+        "descr": "复氧监测",
+        "sort": 70
+      },
+      {
+        "code": "OXYGEN_END",
+        "descr": "复氧结束",
+        "sort": 80
+      },
+      {
+        "code": "CONFIRM",
+        "descr": "完成确认",
+        "sort": 90
+      },
+      {
+        "code": "FINISH",
+        "descr": "结束作业",
+        "sort": 100
+      }
+    ],
+    "branches": [
+      {
+        "code": "NITROGEN",
+        "descr": "补氮",
+        "sort": 10,
+        "from": "HOLD_MONITOR",
+        "to": "HOLD_MONITOR",
+        "repeat": true,
+        "enterText": "异常需补氮",
+        "returnText": "返回监测",
+        "emptyText": "未执行补氮",
+        "runningText": "本轮进行中",
+        "returnedText": "返回保持监测",
+        "nodes": [
+          {
+            "code": "SUPPLEMENT_START",
+            "descr": "补氮开始",
+            "sort": 10
+          },
+          {
+            "code": "SUPPLEMENT_MONITOR",
+            "descr": "补氮监测",
+            "sort": 20
+          },
+          {
+            "code": "SUPPLEMENT_END",
+            "descr": "补氮结束",
+            "sort": 30
+          }
+        ]
+      }
+    ]
+  },
+  "status": [
+    {
+      "code": 0,
+      "descr": "未开始",
+      "type": "pending",
+      "default": true
+    },
+    {
+      "code": 1,
+      "descr": "执行中",
+      "type": "running"
+    },
+    {
+      "code": 2,
+      "descr": "已完成",
+      "type": "completed"
+    }
+  ],
+  "data": {
+    "planNo": "SC20261208",
+    "planName": "08 号库低氧杀虫计划",
+    "planKey": "P08",
+    "flowCode": "NITROGEN",
+    "version": 1,
+    "status": 2,
+    "current": null,
+    "next": null,
+    "currentRound": 0,
+    "currentTime": "2026-12-20 16:27:23",
+    "records": [
+      {
+        "code": "PREPARE",
+        "status": 2,
+        "time": "2026-12-19 08:32:12",
+        "round": 0
+      },
+      {
+        "code": "FILL_START",
+        "status": 2,
+        "time": "2026-12-19 08:37:27",
+        "round": 0
+      },
+      {
+        "code": "FILL_MONITOR",
+        "status": 2,
+        "time": "2026-12-19 08:38:57",
+        "round": 0
+      },
+      {
+        "code": "FILL_END",
+        "status": 2,
+        "time": "2026-12-19 12:08:57",
+        "round": 0
+      },
+      {
+        "code": "HOLD_MONITOR",
+        "status": 2,
+        "time": "2026-12-19 12:09:09",
+        "round": 0
+      },
+      {
+        "code": "OXYGEN_START",
+        "status": 2,
+        "time": "2026-12-20 14:29:38",
+        "round": 0
+      },
+      {
+        "code": "OXYGEN_MONITOR",
+        "status": 2,
+        "time": "2026-12-20 14:30:23",
+        "round": 0
+      },
+      {
+        "code": "OXYGEN_END",
+        "status": 2,
+        "time": "2026-12-20 16:24:23",
+        "round": 0
+      },
+      {
+        "code": "CONFIRM",
+        "status": 2,
+        "time": "2026-12-20 16:25:23",
+        "round": 0
+      },
+      {
+        "code": "FINISH",
+        "status": 2,
+        "time": "2026-12-20 16:27:23",
+        "round": 0
+      },
+      {
+        "code": "SUPPLEMENT_START",
+        "status": 2,
+        "time": "2026-12-19 13:07:16",
+        "round": 1
+      },
+      {
+        "code": "SUPPLEMENT_MONITOR",
+        "status": 2,
+        "time": "2026-12-19 13:07:38",
+        "round": 1
+      },
+      {
+        "code": "SUPPLEMENT_END",
+        "status": 2,
+        "time": "2026-12-19 13:14:14",
+        "round": 1,
+        "returnTime": "2026-12-19 13:14:14"
+      },
+      {
+        "code": "SUPPLEMENT_START",
+        "status": 2,
+        "time": "2026-12-19 14:22:40",
+        "round": 2
+      },
+      {
+        "code": "SUPPLEMENT_MONITOR",
+        "status": 2,
+        "time": "2026-12-19 14:23:02",
+        "round": 2
+      },
+      {
+        "code": "SUPPLEMENT_END",
+        "status": 2,
+        "time": "2026-12-19 14:29:38",
+        "round": 2,
+        "returnTime": "2026-12-19 14:29:38"
+      }
+    ]
+  }
+}

@@ -69,19 +69,3 @@ export interface FlowProgressProps {
 
 export const FlowProgress: DefineComponent<FlowProgressProps>
 export default FlowProgress
-
-// 保留 0.x 快照与受控面板入口。运行时用 validProgress 校验快照。
-export interface PlanProgressProps {
-  progress?: object | null
-  loading?: boolean
-  error?: string
-  onRetry?: () => void
-}
-export interface PlanProgressPanelProps extends PlanProgressProps {
-  plans?: { planKey: string; label: string }[]
-  planKey?: string
-  'onUpdate:planKey'?: (key: string) => void
-}
-export const PlanProgress: DefineComponent<PlanProgressProps>
-export const PlanProgressPanel: DefineComponent<PlanProgressPanelProps>
-export function validProgress(snapshot: unknown): boolean
