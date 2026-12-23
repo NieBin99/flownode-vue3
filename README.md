@@ -9,7 +9,7 @@ FlowNode 用 SVG 展示主线、退回路径和多轮分支。用户可分别查
 在 Vue 3 项目根目录执行以下命令。宿主提供 Vue ^3.5.13，组件提供 ESM、样式和 TypeScript 声明。使用支持 SVG、ResizeObserver、Array.at 和 CSS light-dark 的现代浏览器。
 
 ~~~sh
-npm install @niebin_develop/flownode-vue3@^2.0.0
+npm install @niebin_develop/flownode-vue3@^2.0.1
 ~~~
 
 FlowProgress 支持默认导入和具名导入。将流程模板传给 template，状态字典传给 status，当前计划和执行记录传给 data。
