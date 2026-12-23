@@ -19,7 +19,7 @@ await build({
 })
 const manifest = {
   name: '@niebin_develop/flownode-vue3',
-  version: '2.1.0',
+  version: '2.1.1',
   license: 'MIT',
   description: 'FlowNode · Vue 3 SVG 流程进度图，支持五种布局、多分支和历史轮次',
   repository: { type: 'git', url: 'git+https://github.com/niebinDevelop/flownode-vue3.git' },

@@ -224,16 +224,22 @@ const FlowDiagram = defineComponent({
         const middle = controlLeft + controlWidth / 2
         const firstY = points[from].y + 16
         const lastY = by + (sub.length - 1) * 60
-        const targetY = points[to].y + 25
+        // 从目标右上方斜向接入，避开下方出线和右侧名称、时间。
+        const target = points[to]
+        const targetY = target.y - 26
+        const offset = nodes[to].status === 'RUNNING' ? 12 : 9
+        const tipX = target.x + offset
+        const tipY = target.y - offset
         const active = round?.status === 'RUNNING'
         const incoming = active ? 'awire' : round ? 'bluefill' : 'weak'
         const outgoing = active && p.nextNode === flow.returnNode ? 'awire' : round?.returnTime ? 'bluefill' : 'weak'
         line('M20 ' + firstY + ' H34 V' + by + ' H43', incoming, 1.5, !round)
         arrow(43, by, 'right', incoming)
-        const back = 'M' + end + ' ' + lastY + ' H' + rail + ' V' + targetY + ' H34'
+        const back = 'M' + end + ' ' + lastY + ' H' + rail + ' V' + targetY +
+          ' H' + (target.x + 26) + ' L' + tipX + ' ' + tipY
         line(back, 'bg', 5)
         line(back, outgoing, 1.5, !round?.returnTime)
-        arrow(34, targetY, 'left', outgoing)
+        line('M' + tipX + ' ' + (tipY - 7) + ' v7 h7', outgoing, 1.7)
         label(middle, by - 36, [flow.branchName, flow.hints.enter].filter(Boolean).join(' · '), incoming, 12, 500)
         sub.forEach((item, i) => {
           const cy = by + i * 60

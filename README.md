@@ -4,7 +4,9 @@
 
 FlowNode 用 SVG 展示主线、退回路径和多轮分支。用户可分别查看每条分支的历史记录。组件只读，切换轮次不会发起请求或改变业务进度。
 
-## 2.1.0 新增布局方式
+**2.1.1 更新**　[纵向时间轴](https://niebindevelop.github.io/flownode-vue3/?sample=WX20261202&layout=vertical)的分支返回箭头从目标节点右上方接入，方便区分返回路径和向下的主线。自动布局切换到纵向时也会生效。
+
+## 布局方式
 
 通过可选的 `layout` 属性控制流程图的排列。已有的 `template`、`status` 和 `data` 不需要修改。不传 `layout` 时使用横向滚动。点击下表中的布局名称可直接试用。
 
@@ -25,7 +27,7 @@ FlowNode 用 SVG 展示主线、退回路径和多轮分支。用户可分别查
 在 Vue 3 项目根目录执行以下命令。宿主提供 Vue ^3.5.13，组件提供 ESM、样式和 TypeScript 声明。使用支持 SVG、ResizeObserver、Array.at 和 CSS light-dark 的现代浏览器。
 
 ~~~sh
-npm install @niebin_develop/flownode-vue3@^2.1.0
+npm install @niebin_develop/flownode-vue3@^2.1.1
 ~~~
 
 FlowProgress 支持默认导入和具名导入。将流程模板传给 template，状态字典传给 status，当前计划和执行记录传给 data。
