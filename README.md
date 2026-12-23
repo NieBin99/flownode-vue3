@@ -167,4 +167,4 @@ function bindFlow(template: FlowTemplate, status: FlowStatus[], data: FlowData):
 
 在仓库根目录使用 Node 24 和 npm 10。运行 npm ci、npm test、npm run dev。npm run build 生成演示站，npm run build:lib 生成组件，npm pack ./lib 生成可离线安装的 tgz。
 
-MIT © 2026 NieBin99
+MIT © 2026 niebinDevelop
