@@ -1,6 +1,6 @@
 # FlowNode · Vue 3 流程进度图
 
-[在线演示](https://niebin99.github.io/flownode-vue3/) · [npm](https://www.npmjs.com/package/@niebin_develop/flownode-vue3) · [源码与示例](https://github.com/NieBin99/flownode-vue3) · [版本记录](https://github.com/NieBin99/flownode-vue3/blob/main/CHANGELOG.md)
+[在线演示](https://niebindevelop.github.io/flownode-vue3/) · [npm](https://www.npmjs.com/package/@niebin_develop/flownode-vue3) · [源码与示例](https://github.com/niebinDevelop/flownode-vue3) · [版本记录](https://github.com/niebinDevelop/flownode-vue3/blob/main/CHANGELOG.md)
 
 FlowNode 用 SVG 展示主线、退回路径和多轮分支。用户可分别查看每条分支的历史记录。组件只读，切换轮次不会发起请求或改变业务进度。
 
@@ -30,7 +30,7 @@ import order from '@niebin_develop/flownode-vue3/examples/ORDER.json'
 </template>
 ~~~
 
-默认显示第 2 次补件，当前环节是“核对凭证”。切换到第 1 次可看到 09:21 已返回审核，当前计划仍处于第 2 次。打开[完整订单数据](https://github.com/NieBin99/flownode-vue3/blob/main/examples/ORDER.json)或在演示站展开“编辑 JSON 并预览”查看三个参数。
+默认显示第 2 次补件，当前环节是“核对凭证”。切换到第 1 次可看到 09:21 已返回审核，当前计划仍处于第 2 次。打开[完整订单数据](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/ORDER.json)或在演示站展开“编辑 JSON 并预览”查看三个参数。
 
 ## 六个可运行示例
 
@@ -38,12 +38,12 @@ import order from '@niebin_develop/flownode-vue3/examples/ORDER.json'
 
 | 在线预览 | 示例数据 | 观察重点 |
 | --- | --- | --- |
-| [订单补件](https://niebin99.github.io/flownode-vue3/?sample=ORDER) | [ORDER.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/ORDER.json) | 切换到第 1 轮，核对 09:21 的返回记录 |
-| [备件申领](https://niebin99.github.io/flownode-vue3/?sample=WX20261201) | [WX20261201.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/WX20261201.json) | 查看维修前的单次申领分支 |
-| [二次返修](https://niebin99.github.io/flownode-vue3/?sample=WX20261202) | [WX20261202.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/WX20261202.json) | 查看已完成的备件申领与第 2 轮返修 |
-| [维修办结](https://niebin99.github.io/flownode-vue3/?sample=WX20261203) | [WX20261203.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/WX20261203.json) | 查看工单归档和两轮返修历史 |
-| [补氮中](https://niebin99.github.io/flownode-vue3/?sample=SC20261204) | [SC20261204.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/SC20261204.json) | 查看从主线进入补氮分支的第 2 轮记录 |
-| [作业完成](https://niebin99.github.io/flownode-vue3/?sample=SC20261208) | [SC20261208.json](https://github.com/NieBin99/flownode-vue3/blob/main/examples/SC20261208.json) | 查看完成状态与两轮分支记录 |
+| [订单补件](https://niebindevelop.github.io/flownode-vue3/?sample=ORDER) | [ORDER.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/ORDER.json) | 切换到第 1 轮，核对 09:21 的返回记录 |
+| [备件申领](https://niebindevelop.github.io/flownode-vue3/?sample=WX20261201) | [WX20261201.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/WX20261201.json) | 查看维修前的单次申领分支 |
+| [二次返修](https://niebindevelop.github.io/flownode-vue3/?sample=WX20261202) | [WX20261202.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/WX20261202.json) | 查看已完成的备件申领与第 2 轮返修 |
+| [维修办结](https://niebindevelop.github.io/flownode-vue3/?sample=WX20261203) | [WX20261203.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/WX20261203.json) | 查看工单归档和两轮返修历史 |
+| [补氮中](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261204) | [SC20261204.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/SC20261204.json) | 查看从主线进入补氮分支的第 2 轮记录 |
+| [作业完成](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261208) | [SC20261208.json](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/SC20261208.json) | 查看完成状态与两轮分支记录 |
 
 例如，保留上面的模板和样式，把数据导入替换为下面这一行，即可展示二次返修。
 
