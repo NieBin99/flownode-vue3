@@ -1,0 +1,38 @@
+{
+  "template": {
+    "code": "ORDER", "descr": "订单审核", "version": 1,
+    "nodes": [
+      { "code": "A", "descr": "受理", "sort": 10 },
+      { "code": "B", "descr": "审核", "sort": 20 },
+      { "code": "C", "descr": "办结", "sort": 30 }
+    ],
+    "branches": [{
+      "code": "FIX", "descr": "补充资料", "sort": 1,
+      "from": "B", "to": "B", "repeat": true,
+      "enterText": "资料不全", "returnText": "返回审核", "returnedText": "已补齐",
+      "runningText": "等待核对", "emptyText": "无需补充",
+      "nodes": [
+        { "code": "UPLOAD", "descr": "上传凭证", "sort": 1 },
+        { "code": "CHECK", "descr": "核对凭证", "sort": 2 }
+      ]
+    }]
+  },
+  "status": [
+    { "code": 10, "descr": "待处理", "type": "pending", "default": true },
+    { "code": 20, "descr": "办理中", "type": "running" },
+    { "code": 30, "descr": "已完成", "type": "completed" },
+    { "code": 40, "descr": "等待复核", "type": "paused", "displayAs": "running" }
+  ],
+  "data": {
+    "planNo": "D001", "planName": "订单补件", "flowCode": "ORDER", "version": 1,
+    "status": 40, "current": "CHECK", "next": "B", "currentRound": 2,
+    "records": [
+      { "code": "A", "status": 30, "time": "09:00" },
+      { "code": "B", "status": 20, "time": "09:10" },
+      { "code": "UPLOAD", "round": 1, "status": 30, "time": "09:15" },
+      { "code": "CHECK", "round": 1, "status": 30, "time": "09:20", "returnTime": "09:21" },
+      { "code": "UPLOAD", "round": 2, "status": 30, "time": "09:35" },
+      { "code": "CHECK", "round": 2, "status": 40, "time": "09:40" }
+    ]
+  }
+}
