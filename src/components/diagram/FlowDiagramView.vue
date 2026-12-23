@@ -8,11 +8,14 @@ import {
   h,
   defineComponent,
 } from 'vue'
+import { foldedLayout, verticalLayout } from './alternateLayout.js'
 import { layout, multiLayout } from './layout.js'
 import { branchPath, ordered } from './model.js'
 
 const props = defineProps({
   progress: Object,
+  compactBranch: Boolean,
+  mode: { type: String, default: 'scroll' },
   error: String,
 })
 defineEmits(['retry'])
@@ -57,15 +60,38 @@ function timeWidth(nodes) {
   }
   return width
 }
+// 按当前字体测量分支名称和时间，不改变服务端原文。仅在内容或字体变化时重新测量。
+const fontFamily = ref('')
+const viewport = ref(0)
+const measuredRows = computed(() => {
+  if (!props.compactBranch || !fontFamily.value) return rows.value
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) return rows.value
+  return rows.value.map(row => {
+    let contentWidth = 0
+    for (const node of row.sub) {
+      ctx.font = '500 13.5px ' + fontFamily.value
+      contentWidth = Math.max(contentWidth, ctx.measureText(node.nodeName).width + 24)
+      ctx.font = '11px ' + fontFamily.value
+      for (const line of lines(node.executeTime || '')) {
+        contentWidth = Math.max(contentWidth, ctx.measureText(line).width + 8)
+      }
+    }
+    return { ...row, contentWidth: Math.ceil(contentWidth) }
+  })
+})
+const alternate = computed(() => props.mode !== 'scroll')
 const geometry = computed(() => {
   const nodes = mainNodes.value
   const space = timeWidth([...nodes, ...rows.value.flatMap(row => row.sub)])
-  if (multiple.value) return multiLayout(width.value, nodes, rows.value, space)
-  const row = rows.value[0]
+  if (props.mode === 'vertical') return verticalLayout(width.value, nodes, measuredRows.value, space)
+  if (alternate.value) return foldedLayout(width.value, nodes, measuredRows.value, space, props.mode === 'snake')
+  if (multiple.value) return multiLayout(width.value, nodes, measuredRows.value, space, viewport.value)
+  const row = measuredRows.value[0]
   const anchor = nodes.findIndex(n => n.nodeCode === row?.flow.fromNode)
   const target = nodes.findIndex(n => n.nodeCode === row?.flow.returnNode)
   const base = layout(width.value, nodes.map(n => n.nodeName), row?.sub.map(n => n.nodeName) ?? [],
-    Math.min(anchor, target), Math.max(anchor, target), row?.flow.hints, space)
+    Math.min(anchor, target), Math.max(anchor, target), row?.flow.hints, space, props.compactBranch, viewport.value || width.value, row?.contentWidth)
   const lanes = row ? [{ ...base, ...row, from: anchor, to: target, reverse: target < anchor, by: 136 }] : []
   return { ...base, lanes }
 })
@@ -88,11 +114,19 @@ const figure = ref(null),
   width = ref(720)
 let observer
 onMounted(() => {
-  observer = new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width > 0)
-      width.value = Math.max(280, entry.contentRect.width)
+  const port = figure.value.parentElement
+  observer = new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      if (contentRect.width <= 0) continue
+      if (target === port) viewport.value = contentRect.width
+      else width.value = Math.max(280, contentRect.width)
+    }
   })
   observer.observe(figure.value)
+  if (props.compactBranch) {
+    fontFamily.value = getComputedStyle(figure.value).fontFamily
+    observer.observe(port)
+  }
 })
 onBeforeUnmount(() => observer?.disconnect())
 // 进度指示由接口指定。历史轮次只展示记录，不复用当前轮次的指示箭头。
@@ -166,8 +200,60 @@ const FlowDiagram = defineComponent({
       const y = 40
       const font = dx < 57 ? 12 : dx < 64 ? 13 : 14
       const portArrows = []
-      for (const lane of lanes) drawBranch(lane)
+      const vertical = props.mode === 'vertical'
+      const points = geometry.value.points
+      for (const lane of lanes) {
+        if (vertical) {
+          drawTimelineBranch(lane)
+          continue
+        }
+        if (!points) drawBranch(lane)
+        else {
+          // 每条折行支路沿用原有局部坐标和走线，反向行只调整坐标，不翻转文字。
+          const at = shapes.length
+          drawBranch(lane)
+          portArrows.pop()()
+          shapes.push(h('g', { transform: 'translate(' + lane.tx + ' ' + lane.ty + ')' }, shapes.splice(at)))
+        }
+      }
       for (const paint of portArrows) paint()
+
+      function drawTimelineBranch(lane) {
+        const { flow, round, sub, from, to, by, rail, controlLeft, controlWidth } = lane
+        const end = controlLeft + controlWidth
+        const middle = controlLeft + controlWidth / 2
+        const firstY = points[from].y + 16
+        const lastY = by + (sub.length - 1) * 60
+        const targetY = points[to].y + 25
+        const active = round?.status === 'RUNNING'
+        const incoming = active ? 'awire' : round ? 'bluefill' : 'weak'
+        const outgoing = active && p.nextNode === flow.returnNode ? 'awire' : round?.returnTime ? 'bluefill' : 'weak'
+        line('M20 ' + firstY + ' H34 V' + by + ' H43', incoming, 1.5, !round)
+        arrow(43, by, 'right', incoming)
+        const back = 'M' + end + ' ' + lastY + ' H' + rail + ' V' + targetY + ' H34'
+        line(back, 'bg', 5)
+        line(back, outgoing, 1.5, !round?.returnTime)
+        arrow(34, targetY, 'left', outgoing)
+        label(middle, by - 36, [flow.branchName, flow.hints.enter].filter(Boolean).join(' · '), incoming, 12, 500)
+        sub.forEach((item, i) => {
+          const cy = by + i * 60
+          const running = item.status === 'RUNNING'
+          const done = item.status === 'COMPLETED'
+          if (i) {
+            const next = pointsTo(sub[i - 1], item, lane)
+            const c = next ? 'awire' : done || running ? 'bluefill' : 'wire'
+            line('M' + middle + ' ' + (cy - 40) + ' v18', c)
+            arrow(middle, cy - 22, 'down', c)
+          }
+          node('rect', { x: controlLeft, y: cy - 20, width: controlWidth, height: 40, rx: 6,
+            fill: color(running ? 'atint' : done ? 'bluetint' : 'faint'),
+            stroke: color(running ? 'awire' : 'line'), 'stroke-width': running ? 1.5 : 1 })
+          label(item.executeTime ? controlLeft + geometry.value.name / 2 + 6 : middle,
+            cy + 5, item.nodeName, running ? 'amber' : done ? 'blue' : 'mid', 13)
+          if (item.executeTime) timestamp((controlLeft + geometry.value.name + end) / 2, cy - 2, item.executeTime)
+        })
+        label(middle, lastY + 39, round ? flow.hints.exit : flow.hints.empty, 'mid', 12)
+      }
 
       function drawBranch(lane) {
         const { flow, round, sub, from, to, reverse, left, right, bw, by } = lane
@@ -185,7 +271,7 @@ const FlowDiagram = defineComponent({
         const { hints } = flow
         // 返回到更靠前的主节点时，反转支路几何方向，文字始终正常阅读。
         const dir = reverse ? -1 : 1
-        if (multiple.value) {
+        if (multiple.value || points) {
           // 两侧通道在节点行外折返，反向分支只改变箭头和节点顺序。
           const { x1, x2, bendY, center } = lane
           const first = lane.boxx[0] - bw / 2 - 4
@@ -234,7 +320,7 @@ const FlowDiagram = defineComponent({
           arrow(b, 54, 'up', back)
           if (hints.enter) label((entry + a) / 2 - dir * 2, 73, hints.enter, ongoing ? 'amber' : 'mid', 12)
           if (hints.exit) label((exit + b) / 2 + dir * 2, 73, hints.exit, recent ? 'blue' : 'mid', 12)
-          if (done && !round && hints.empty) label(w / 2, 173, hints.empty, 'mid', 12)
+          if (done && !round && hints.empty) label((left + right) / 2, 173, hints.empty, 'mid', 12)
         }
         for (let i = 0; i < sub.length - 1; i++) {
           const highlight = pointsTo(sub[i], sub[i + 1], lane)
@@ -293,11 +379,14 @@ const FlowDiagram = defineComponent({
         const active = nodes[id].status === 'RUNNING',
           passed = nodes[id].status === 'COMPLETED',
           t = nodes[id].executeTime
-        if (t) timestamp(x, y - 63, t)
+        if (vertical) {
+          const { name, gutter } = geometry.value
+          if (t) timestamp((46 + name + w - gutter) / 2, y - 2, t)
+        } else if (t) timestamp(x, y - 63, t)
 
         label(
-          x,
-          y - 24,
+          vertical ? 46 + geometry.value.name / 2 : x,
+          vertical ? y + 5 : y - 24,
           main[id],
           active ? 'blue' : passed ? 'ink' : 'mid',
           font,
@@ -307,7 +396,7 @@ const FlowDiagram = defineComponent({
           dot(x, y, 13, 'bluetint')
           dot(x, y, 9, 'bg', 'bluefill', 2)
           if (nodes[id].nodeCode === activeFlow.value?.fromNode) {
-            line('M ' + (x - 2) + ' 37 v 6 M ' + (x + 2) + ' 37 v 6', 'blue', 2)
+            line('M ' + (x - 2) + ' ' + (y - 3) + ' v 6 M ' + (x + 2) + ' ' + (y - 3) + ' v 6', 'blue', 2)
           } else {
             dot(x, y, 4, 'bluefill')
           }
@@ -316,8 +405,31 @@ const FlowDiagram = defineComponent({
           label(x, y + 4.2, '✓', 'on', 12, 500)
         } else dot(x, y, 7, 'bg', 'wire', 1.8)
       }
+      if (points) {
+        points.forEach(({ x, y, reverse, turn }, i) => {
+          if (!i) return
+          const prev = points[i - 1]
+          const next = pointsTo(nodes[i - 1], nodes[i])
+          const c = next || nodes[i].status !== 'PENDING' ? 'bluefill' : 'wire'
+          const sign = reverse ? -1 : 1
+          const showArrow = next || (!vertical && (prev.y !== y || p.planStatus !== 'COMPLETED'))
+          const stop = showArrow ? x - sign * 14 : x
+          let path = 'M' + prev.x + ' ' + prev.y
+          if (vertical) path += ' V' + (showArrow ? y - 14 : y)
+          else if (prev.y === y) path += ' H' + stop
+          else if (props.mode === 'snake') {
+            path += ' H' + (reverse ? w - 8 : 8) + ' V' + y + ' H' + stop
+          } else {
+            path += ' H' + (w - 8) + ' V' + (y - turn) + ' H8 V' + y + ' H' + stop
+          }
+          line(path, c, 2)
+          if (showArrow) arrow(vertical ? x : stop, vertical ? y - 14 : y,
+            vertical ? 'down' : reverse ? 'left' : 'right', c)
+        })
+        points.forEach(({ x, y }, i) => mark(i, x, y))
+      }
       ids.forEach((id, i) => mark(id, pts[i], 40))
-      for (const group of [before, after]) {
+      for (const group of points ? [] : [before, after]) {
         const above = group === before
         const yy = above ? -41 : (geometry.value.afterY ?? 271)
         group.forEach((id, i) => {
@@ -366,7 +478,7 @@ const FlowDiagram = defineComponent({
         >
           <path d="M3 3v10h4M3 8h4M6 3h8M9 8h5M9 13h5" />
           <circle cx="3" cy="3" r="1.5" /></svg
-        >计划执行进度
+        >计划执行进度<slot name="header" />
       </header>
       <div class="hp-figure" ref="figure">
         <p v-if="error" role="alert">{{ error }} <button type="button" @click="$emit('retry')">重新加载</button></p>
@@ -376,11 +488,16 @@ const FlowDiagram = defineComponent({
             v-for="lane in geometry.lanes"
             :key="lane.flow.branchCode"
             class="rec"
-            :class="{ 'hp-lane': multiple }"
-            :style="multiple ? {
+            :class="{ 'hp-lane': multiple || alternate }"
+            :style="alternate ? {
+              top: lane.controlTop + 'px', left: lane.controlLeft + 'px', width: lane.controlWidth + 'px',
+            } : multiple ? {
               top: lane.by - geometry.topY + 60 + 'px',
               left: lane.left + 'px',
               width: lane.right - lane.left + 'px',
+            } : compactBranch ? {
+              marginLeft: Math.max(0, lane.left + lane.right - geometry.w) + 'px',
+              marginRight: Math.max(0, geometry.w - lane.left - lane.right) + 'px',
             } : undefined"
           >
             <select
@@ -403,7 +520,8 @@ const FlowDiagram = defineComponent({
         </div>
       </div>
       <footer v-if="valid">
-        <span class="status" aria-live="polite">{{ status }}</span>
+        <span class="status" aria-live="polite">{{ status }}</span
+        ><slot name="actions" :next-name="nextName" />
       </footer>
     </section>
   </div>

@@ -60,7 +60,10 @@ export interface FlowData {
   records: readonly FlowRecord[]
 }
 
+export type FlowLayout = 'scroll' | 'snake' | 'wrap' | 'vertical' | 'auto'
+
 export interface FlowProgressProps {
+  layout?: FlowLayout
   template: FlowTemplate
   status: readonly FlowStatus[]
   data: FlowData

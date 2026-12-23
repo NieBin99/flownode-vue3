@@ -4,12 +4,28 @@
 
 FlowNode 用 SVG 展示主线、退回路径和多轮分支。用户可分别查看每条分支的历史记录。组件只读，切换轮次不会发起请求或改变业务进度。
 
+## 2.1.0 新增布局方式
+
+通过可选的 `layout` 属性控制流程图的排列。已有的 `template`、`status` 和 `data` 不需要修改。不传 `layout` 时使用横向滚动。点击下表中的布局名称可直接试用。
+
+| 布局演示 | layout 值 | 适用场景与阅读方向 |
+| --- | --- | --- |
+| [横向滚动](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261204&layout=scroll) | `scroll` | 默认单行展示。超出容器时可拖动、横滑，或使用左右按钮和底部滑块。执行中可点击“定位当前” |
+| [蛇形折行](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261204&layout=snake) | `snake` | 长流程按可用宽度换行。第一行从左到右，第二行从右到左，依次交替 |
+| [同向折行](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261204&layout=wrap) | `wrap` | 每行都从左到右，外侧连线指向下一行起点 |
+| [纵向时间轴](https://niebindevelop.github.io/flownode-vue3/?sample=WX20261202&layout=vertical) | `vertical` | 自上而下阅读，分支位于入口下方，沿右侧返回，适合手机和侧栏 |
+| [自动布局](https://niebindevelop.github.io/flownode-vue3/?sample=SC20261204&layout=auto) | `auto` | 根据组件容器宽度、主线节点数量和分支跨度自动选择布局 |
+
+**如何选择**　需要在手机和桌面共用一个页面时，可以先试 `auto`。容器宽度小于 600px 时使用纵向时间轴。达到 600px 后，若主线可以单行展示，或分支过宽而不能安全折行，使用横向滚动，其余情况使用蛇形折行。需要每行固定从左到右时，直接指定 `wrap`。
+
+折行会尽量把分支入口和返回点保留在同一行。节点较少时两种折行可能看起来相同。不可拆分的分支或长文本超过可用宽度时，图内仍可横向滚动。无法识别的布局值会回退到 `scroll`。
+
 ## 安装 FlowProgress
 
 在 Vue 3 项目根目录执行以下命令。宿主提供 Vue ^3.5.13，组件提供 ESM、样式和 TypeScript 声明。使用支持 SVG、ResizeObserver、Array.at 和 CSS light-dark 的现代浏览器。
 
 ~~~sh
-npm install @niebin_develop/flownode-vue3@^2.0.1
+npm install @niebin_develop/flownode-vue3@^2.1.0
 ~~~
 
 FlowProgress 支持默认导入和具名导入。将流程模板传给 template，状态字典传给 status，当前计划和执行记录传给 data。
@@ -31,6 +47,32 @@ import order from '@niebin_develop/flownode-vue3/examples/ORDER.json'
 ~~~
 
 默认显示第 2 次补件，当前环节是“核对凭证”。切换到第 1 次可看到 09:21 已返回审核，当前计划仍处于第 2 次。打开[完整订单数据](https://github.com/niebinDevelop/flownode-vue3/blob/main/examples/ORDER.json)或在演示站展开“编辑 JSON 并预览”查看三个参数。
+
+### 在页面上切换布局
+
+固定布局时给组件加上 `layout="vertical"` 即可。要让用户自己选择，可在上例的脚本中加入以下代码。
+
+~~~js
+import { ref } from 'vue'
+const layout = ref('auto')
+~~~
+
+将上例的模板替换为以下内容。切换时保持组件挂载，避免把布局值作为组件的 key，这样可以保留各分支已选择的历史轮次。
+
+~~~html
+<template>
+  <select v-model="layout" aria-label="布局方式">
+    <option value="scroll">横向滚动</option>
+    <option value="snake">蛇形折行</option>
+    <option value="wrap">同向折行</option>
+    <option value="vertical">纵向时间轴</option>
+    <option value="auto">自动布局</option>
+  </select>
+  <FlowProgress v-bind="order" :layout="layout" />
+</template>
+~~~
+
+TypeScript 项目可使用 `import type { FlowLayout } from '@niebin_develop/flownode-vue3'` 和 `ref<FlowLayout>('auto')`。布局选择器由宿主页面提供。升级时请同步更新组件和样式。
 
 ## 六个可运行示例
 

@@ -1,6 +1,14 @@
+// 可视区域与长主线的滚动画布分开计算。上下限仅保护箭头可读性与宽屏密度。
+function branchPitch(viewport, count, box, mainStep) {
+  const available = Math.max(0, viewport - 84)
+  const free = (available - count * box) / Math.max(1, count - 1)
+  const gap = Math.min(88, mainStep * 0.85, available / (count * 6), free)
+  return box + Math.max(22, gap)
+}
+
 // 桌面按节点数量和名称计算最小画布。窄屏把挂接点及相邻节点留在中间行，
 // 其余两组保持主线顺序，过长时仅图内滚动，避免压缩日期或重叠。
-export function layout(width, main, branch, anchor, target = anchor, hints, timeWidth = 0) {
+export function layout(width, main, branch, anchor, target = anchor, hints, timeWidth = 0, compact = false, viewport = width, contentWidth = 0) {
   const all = main.map((_, i) => i)
   const split = width < 583 && anchor >= 0 && main.length > 3
   const start = split ? Math.max(0, anchor - 1) : 0
@@ -12,7 +20,7 @@ export function layout(width, main, branch, anchor, target = anchor, hints, time
   const label = longest(main)
   const step = Math.max(timeWidth, label <= 4 ? 57 : label * 14 + 8)
   const pad = Math.max(timeWidth / 2, split ? 35 : 31, label * 7 + 3)
-  const box = Math.max(timeWidth, longest(branch) <= 4 ? 72 : longest(branch) * 14 + 28)
+  const box = Math.max(contentWidth, timeWidth, longest(branch) <= 4 ? 72 : longest(branch) * 14 + 28)
   const minBranch = branch.length ? Math.max(280, box + 48, (branch.length - 1) * (box + 16) / 0.58) : 0
   const w = Math.max(width, minBranch, 2 * pad + (ids.length - 1) * step,
     Math.max(before.length, after.length) * Math.max(70, step))
@@ -31,21 +39,34 @@ export function layout(width, main, branch, anchor, target = anchor, hints, time
   const pts = ids.map((id, i) => ids.length === 1 ? size / 2 :
     leftPad + i * dx + (id > anchor ? gap - dx : 0))
   const spacing = (size - 2 * inset) / Math.max(1, branch.length - 1)
-  const bw = Math.max(box, Math.min(108, spacing * 0.72))
+  const maxBox = compact ? Math.min(108, Math.max(80, (viewport - 84) / Math.max(1, branch.length) - 24)) : 108
+  const bw = Math.max(box, Math.min(maxBox, spacing * 0.72))
   const center = (pts[index] + pts[endIndex]) / 2
+  let left = inset
+  let right = size - inset
+  if (compact && branch.length > 1) {
+    // 保证首尾节点在挂接点外侧，跨节点返回时优先给连接线和提示留空间。
+    const half = Math.max((pts[endIndex] - pts[index]) / 2 + space,
+      branchPitch(viewport, branch.length, bw, gap) * (branch.length - 1) / 2)
+    const margin = bw / 2 + 4
+    const span = Math.min(size - 2 * margin, half * 2)
+    left = Math.max(margin, Math.min(center - span / 2, size - margin - span))
+    right = left + span
+  }
+  const pitch = (right - left) / Math.max(1, branch.length - 1)
   const boxx = branch.map((_, i) => branch.length === 1 ? center :
-    i === branch.length - 1 ? size - inset : inset + i * spacing)
+    i === branch.length - 1 ? right : left + i * pitch)
   return {
     w: size, ids, pts, before, after, hx: pts[index], dx, bw, boxx,
-    left: branch.length === 1 ? Math.min(pts[index] - space, center - bw / 2 - 12) : inset,
-    right: branch.length === 1 ? Math.max(pts[endIndex] + space, center + bw / 2 + 12) : size - inset,
+    left: branch.length === 1 ? Math.min(pts[index] - space, center - bw / 2 - 12) : left,
+    right: branch.length === 1 ? Math.max(pts[endIndex] + space, center + bw / 2 + 12) : right,
     topY: before.length ? -117 : -37,
     height: (branch.length ? 230 : 102) + (before.length ? 80 : 0) + (after.length ? 95 : 0),
   }
 }
 // 各分支占用一个闭区间。区间互不相交的组并排，组内短路径在上、长路径从外侧绕行。
 // 坐标均为 SVG 像素。画布不足时扩大图内滚动区，不缩小文字与控件。
-export function multiLayout(width, nodes, rows, timeWidth = 0) {
+export function multiLayout(width, nodes, rows, timeWidth = 0, viewport = 0, singleRow = false) {
   const index = new Map(nodes.map((n, i) => [n.nodeCode, i]))
   const spans = rows.map(row => {
     const from = index.get(row.flow.fromNode)
@@ -74,7 +95,7 @@ export function multiLayout(width, nodes, rows, timeWidth = 0) {
     g.clearance = margin + 28
     g.min = Math.max((g.hi - g.lo) * step + 2 * g.clearance, ...g.items.map(item => {
       const { flow, sub } = item
-      item.box = Math.max(72, timeWidth, ...sub.map(n => n.nodeName.length * 14 + 16))
+      item.box = Math.max(72, item.contentWidth ?? 0, timeWidth, ...sub.map(n => n.nodeName.length * 14 + 16))
       const hints = Math.max(flow.hints.enter.length, flow.hints.exit.length) * 12
       const note = Math.max(flow.hints.running.length, flow.hints.returned.length + 12, flow.hints.empty.length)
       return 2 * margin + Math.max(
@@ -87,7 +108,7 @@ export function multiLayout(width, nodes, rows, timeWidth = 0) {
   const groupAt = new Map(groups.map(g => [g.lo, g]))
   const columns = []
   const all = nodes.map((_, i) => i)
-  const compact = width < 583
+  const compact = !singleRow && width < 583
   const startId = compact ? groups[0].lo : 0
   const lastId = compact ? groups.at(-1).hi : nodes.length - 1
   const before = all.slice(0, startId)
@@ -134,7 +155,8 @@ export function multiLayout(width, nodes, rows, timeWidth = 0) {
       const left = g.center - half + 12 + 16 * track
       const right = 2 * g.center - left
       const bw = Math.max(box, Math.min(108, (right - left - 16) / sub.length - 24))
-      const gap = Math.min(210, (right - left - 40 - bw) / Math.max(1, sub.length - 1))
+      const preferred = viewport ? branchPitch(viewport, sub.length, bw, w / ids.length) : 210
+      const gap = Math.min(preferred, (right - left - 40 - bw) / Math.max(1, sub.length - 1))
       const boxx = sub.map((_, i) => g.center + (i - (sub.length - 1) / 2) * gap)
       const by = firstY + level * pitch
       lanes.push({
